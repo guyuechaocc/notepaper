@@ -2,6 +2,8 @@
 
 简洁顺手的跨平台桌面便签应用：Electron + Vue 3 + TypeScript + Tailwind CSS。
 
+![Notepaper 界面预览](docs/preview.png)
+
 ## 功能
 
 - 两栏布局：左侧便签列表，右侧编辑区；窗口尺寸与位置自动记忆
