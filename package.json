@@ -1,0 +1,36 @@
+{
+  "name": "notepaper",
+  "version": "0.1.0",
+  "description": "简洁跨平台的桌面便签应用",
+  "author": "Notepaper",
+  "private": true,
+  "main": "./out/main/index.js",
+  "author": {
+    "name": "guyuechao",
+    "email": "guyuechaocc@163.com"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "start": "electron-vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.node.json",
+    "build": "npm run typecheck && electron-vite build",
+    "dist": "npm run build && electron-builder",
+    "dist:linux": "npm run build && electron-builder --linux",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:mac": "npm run build && electron-builder --mac"
+  },
+  "devDependencies": {
+    "@swc/core": "^1.16.32",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.6",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.5"
+  }
+}

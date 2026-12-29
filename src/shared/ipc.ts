@@ -1,0 +1,38 @@
+export const IPC = {
+  notesList: 'notes:list',
+  notesCreate: 'notes:create',
+  notesUpdate: 'notes:update',
+  notesDelete: 'notes:delete',
+  settingsGet: 'settings:get',
+  settingsUpdate: 'settings:update',
+  fontsList: 'fonts:list',
+  fontsImport: 'fonts:import',
+  fontsDelete: 'fonts:delete',
+  floatingOpen: 'floating:open',
+  floatingClose: 'floating:close',
+  floatingList: 'floating:list',
+  floatingReveal: 'floating:reveal',
+  floatingResize: 'floating:resize',
+  integrationsJiraGet: 'integrations:jira:get',
+  integrationsJiraSave: 'integrations:jira:save',
+  integrationsJiraClear: 'integrations:jira:clear',
+  integrationsJiraTest: 'integrations:jira:test',
+  integrationsJiraIssues: 'integrations:jira:issues',
+  jiraWindowOpen: 'jira-window:open',
+  jiraWindowClose: 'jira-window:close',
+  jiraWindowOpenOnConnect: 'jira-window:open-on-connect',
+  jiraWindowState: 'jira-window:state',
+  jiraWindowResize: 'jira-window:resize',
+  appShowMain: 'app:show-main',
+  shellOpenExternal: 'shell:open-external',
+  eventNotesChanged: 'event:notes-changed',
+  eventSettingsChanged: 'event:settings-changed',
+  eventFontsChanged: 'event:fonts-changed',
+  eventFloatingChanged: 'event:floating-changed',
+  eventRevealNote: 'event:reveal-note',
+  eventIntegrationsChanged: 'event:integrations-changed',
+  eventJiraWindowChanged: 'event:jira-window-changed'
+} as const
+
+/** 自定义协议：渲染进程加载 userData/fonts 下的字体文件 */
+export const FONT_PROTOCOL = 'notepaper-font'
