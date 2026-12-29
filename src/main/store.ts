@@ -152,7 +152,8 @@ export class NoteStore {
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   fontPreset: 'system',
-  fontSize: 15
+  fontSize: 15,
+  closeToTray: true
 }
 
 function isThemeMode(value: unknown): value is ThemeMode {
@@ -173,7 +174,9 @@ export class SettingsStore {
       fontSize:
         typeof r.fontSize === 'number' && Number.isFinite(r.fontSize)
           ? Math.min(28, Math.max(12, Math.round(r.fontSize)))
-          : DEFAULT_SETTINGS.fontSize
+          : DEFAULT_SETTINGS.fontSize,
+      closeToTray:
+        typeof r.closeToTray === 'boolean' ? r.closeToTray : DEFAULT_SETTINGS.closeToTray
     }
   }
 
@@ -189,6 +192,7 @@ export class SettingsStore {
       if (typeof r.fontSize === 'number' && Number.isFinite(r.fontSize)) {
         this.data.fontSize = Math.min(28, Math.max(12, Math.round(r.fontSize)))
       }
+      if (typeof r.closeToTray === 'boolean') this.data.closeToTray = r.closeToTray
       this.file.schedule(this.data)
     }
     return { ...this.data }

@@ -12,6 +12,10 @@ files:
 
 asar: true
 
+extraResources:
+  - from: resources/icon.png
+    to: icon.png
+
 linux:
   target:
     - AppImage

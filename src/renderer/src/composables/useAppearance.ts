@@ -8,7 +8,12 @@ import { buildFontStack, customFontFamily, customFontId, isCustomFontPreset } fr
  * 主窗口与悬浮小窗共用，并通过主进程广播保持多窗口同步。
  */
 export function useAppearance() {
-  const settings = ref<Settings>({ theme: 'system', fontPreset: 'system', fontSize: 15 })
+  const settings = ref<Settings>({
+    theme: 'system',
+    fontPreset: 'system',
+    fontSize: 15,
+    closeToTray: true
+  })
   const fonts = ref<FontInfo[]>([])
   const systemDark = window.matchMedia('(prefers-color-scheme: dark)')
   const dark = ref(systemDark.matches)

@@ -58,7 +58,9 @@ const api: AppApi = {
     resize: (width, height) => ipcRenderer.invoke(IPC.jiraWindowResize, width, height)
   },
   app: {
-    showMainWindow: () => ipcRenderer.invoke(IPC.appShowMain)
+    showMainWindow: () => ipcRenderer.invoke(IPC.appShowMain),
+    getAutoLaunch: () => ipcRenderer.invoke(IPC.appGetAutoLaunch),
+    setAutoLaunch: (enabled) => ipcRenderer.invoke(IPC.appSetAutoLaunch, enabled)
   },
   events: {
     onNotesChanged: (callback) => subscribe<NotesEvent>(IPC.eventNotesChanged, callback),

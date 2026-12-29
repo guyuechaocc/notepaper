@@ -21,6 +21,8 @@ export interface Settings {
   theme: ThemeMode
   fontPreset: FontPreset
   fontSize: number
+  /** 点击主窗口关闭按钮时隐藏到系统托盘（默认开启） */
+  closeToTray: boolean
 }
 
 /** 用户导入并持久化的字体文件 */
@@ -90,6 +92,15 @@ export type JiraIssuesResult =
   | { ok: true; issues: JiraIssue[]; fetchedAt: number; truncated: boolean }
   | { ok: false; error: string }
 
+/** 开机自启动状态（以操作系统实际配置为准） */
+export interface AutoLaunchStatus {
+  /** 当前运行环境是否支持配置开机自启（开发模式不可用） */
+  available: boolean
+  enabled: boolean
+  /** 不可用或操作失败时的说明 */
+  reason?: string
+}
+
 /** preload 暴露给渲染进程的 API */
 export interface AppApi {
   notes: {
@@ -148,6 +159,10 @@ export interface AppApi {
   app: {
     /** 显示并聚焦主窗口（主窗口被关闭时会重新创建） */
     showMainWindow(): Promise<void>
+    /** 读取开机自启状态 */
+    getAutoLaunch(): Promise<AutoLaunchStatus>
+    /** 开启或关闭开机自启，返回系统实际状态 */
+    setAutoLaunch(enabled: boolean): Promise<AutoLaunchStatus>
   }
   events: {
     /** 订阅便签变更（来自任意窗口），返回取消订阅函数 */

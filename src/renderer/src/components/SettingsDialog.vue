@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import type { FontInfo, JiraPublicConfig, Settings, ThemeMode } from '@shared/types'
+import { onMounted, ref } from 'vue'
+import type { AutoLaunchStatus, FontInfo, JiraPublicConfig, Settings, ThemeMode } from '@shared/types'
 import { FONT_PRESETS, buildFontStack } from '../lib/fonts'
+import { friendlyError } from '../lib/errors'
 import BaseIcon from './BaseIcon.vue'
 import JiraSettings from './JiraSettings.vue'
 
@@ -36,6 +38,40 @@ function selectCustomFont(font: FontInfo): void {
 function onFontSizeInput(event: Event): void {
   emit('update', { fontSize: Number((event.target as HTMLInputElement).value) })
 }
+
+// ---------- 开机自动启动（以系统实际配置为准） ----------
+const autoLaunch = ref<AutoLaunchStatus | null>(null)
+const autoLaunchBusy = ref(false)
+const autoLaunchError = ref('')
+
+async function loadAutoLaunch(): Promise<void> {
+  try {
+    autoLaunch.value = await window.api.app.getAutoLaunch()
+  } catch (err) {
+    console.error('[autostart] 读取开机自启状态失败', err)
+    autoLaunch.value = {
+      available: false,
+      enabled: false,
+      reason: friendlyError(err, '无法读取开机自启状态')
+    }
+  }
+}
+
+async function toggleAutoLaunch(): Promise<void> {
+  if (autoLaunchBusy.value || !autoLaunch.value?.available) return
+  autoLaunchBusy.value = true
+  autoLaunchError.value = ''
+  try {
+    autoLaunch.value = await window.api.app.setAutoLaunch(!autoLaunch.value.enabled)
+  } catch (err) {
+    console.error('[autostart] 设置开机自启失败', err)
+    autoLaunchError.value = friendlyError(err, '设置开机自启失败，请检查系统权限后重试')
+  } finally {
+    autoLaunchBusy.value = false
+  }
+}
+
+onMounted(loadAutoLaunch)
 </script>
 
 <template>
@@ -227,6 +263,68 @@ function onFontSizeInput(event: Event): void {
             @saved="emit('jira-saved', $event)"
             @cleared="emit('jira-cleared')"
           />
+        </section>
+
+        <!-- 启动 -->
+        <section class="mt-6">
+          <h3 class="section-title">启动</h3>
+          <div
+            class="mt-2.5 flex items-center justify-between gap-4 rounded-xl border border-line px-3.5 py-3"
+          >
+            <div class="min-w-0">
+              <div class="text-[13px] font-medium">开机自动启动</div>
+              <p class="mt-1 text-[12px] leading-relaxed text-subtle">
+                {{
+                  autoLaunch?.available
+                    ? '登录系统后自动启动 Notepaper，并恢复上次的悬浮便签与 Jira 小窗。'
+                    : autoLaunch?.reason || '仅打包后的应用支持开机自动启动。'
+                }}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="autoLaunch?.enabled === true"
+              aria-label="开机自动启动"
+              class="relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+              :class="autoLaunch?.enabled ? 'bg-accent' : 'bg-line'"
+              :disabled="!autoLaunch?.available || autoLaunchBusy"
+              @click="toggleAutoLaunch"
+            >
+              <span
+                class="inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform"
+                :class="autoLaunch?.enabled ? 'translate-x-5' : 'translate-x-0.5'"
+              ></span>
+            </button>
+          </div>
+          <p v-if="autoLaunchError" class="mt-2 text-[12px] leading-relaxed text-danger">
+            {{ autoLaunchError }}
+          </p>
+
+          <div
+            class="mt-2 flex items-center justify-between gap-4 rounded-xl border border-line px-3.5 py-3"
+          >
+            <div class="min-w-0">
+              <div class="text-[13px] font-medium">关闭主窗口时最小化到托盘</div>
+              <p class="mt-1 text-[12px] leading-relaxed text-subtle">
+                点击关闭按钮后隐藏到系统托盘继续运行，可通过托盘图标或菜单恢复；最小化按钮仍缩到任务栏。退出请使用托盘菜单「退出 Notepaper」。
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="settings.closeToTray"
+              aria-label="关闭主窗口时最小化到托盘"
+              class="relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors"
+              :class="settings.closeToTray ? 'bg-accent' : 'bg-line'"
+              @click="emit('update', { closeToTray: !settings.closeToTray })"
+            >
+              <span
+                class="inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform"
+                :class="settings.closeToTray ? 'translate-x-5' : 'translate-x-0.5'"
+              ></span>
+            </button>
+          </div>
         </section>
       </div>
     </div>

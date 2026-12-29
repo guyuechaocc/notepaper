@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeTheme, protocol, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, nativeTheme, protocol, shell, type Tray } from 'electron'
 import { join } from 'node:path'
 import { IPC, FONT_PROTOCOL } from '@shared/ipc'
 import { createStores, type AppStores } from './store'
@@ -9,6 +9,8 @@ import { broadcast } from './broadcast'
 import { IntegrationStore } from './integrations/store'
 import { registerIntegrationIpc } from './integrations'
 import { JiraWindowManager } from './jira-window'
+import { getAutoLaunchStatus, setAutoLaunch } from './autostart'
+import { createAppTray } from './tray'
 
 const isMac = process.platform === 'darwin'
 
@@ -28,6 +30,16 @@ protocol.registerSchemesAsPrivileged([
 let mainWindow: BrowserWindow | null = null
 let mainWindowReady: Promise<void> = Promise.resolve()
 let userDataDir = ''
+let appTray: Tray | null = null
+let trayAvailable = false
+let closeToTrayEnabled = true
+let isQuitting = false
+
+/** 真正退出应用（同时关闭悬浮便签与 Jira 小窗并落盘数据） */
+function quitApp(): void {
+  isQuitting = true
+  app.quit()
+}
 
 function setupMenu(): void {
   if (isMac) {
@@ -82,6 +94,7 @@ function registerIpc(stores: AppStores, floating: FloatingManager): void {
 
   ipcMain.handle(IPC.settingsUpdate, (_event, patch: unknown) => {
     const settings = stores.settings.update(patch)
+    closeToTrayEnabled = settings.closeToTray
     broadcast(IPC.eventSettingsChanged, settings)
     return settings
   })
@@ -121,6 +134,13 @@ function registerIpc(stores: AppStores, floating: FloatingManager): void {
 
   ipcMain.handle(IPC.appShowMain, () => {
     focusMainWindow()
+  })
+
+  ipcMain.handle(IPC.appGetAutoLaunch, () => getAutoLaunchStatus())
+
+  ipcMain.handle(IPC.appSetAutoLaunch, (_event, enabled: unknown) => {
+    if (typeof enabled !== 'boolean') return getAutoLaunchStatus()
+    return setAutoLaunch(enabled)
   })
 }
 
@@ -168,9 +188,20 @@ function createWindow(dir: string): BrowserWindow {
     return { action: 'deny' }
   })
 
+  // 启用托盘时点击关闭按钮仅隐藏主窗口
+  win.on('close', (event) => {
+    if (isQuitting) return
+    if (trayAvailable && closeToTrayEnabled) {
+      event.preventDefault()
+      win.hide()
+    }
+  })
+
   save(win)
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null
+    // 未隐藏而是真正关闭了主窗口（例如关闭了「最小化到托盘」）：退出整个应用
+    if (!isQuitting) quitApp()
   })
 
   if (process.env.ELECTRON_RENDERER_URL) {
@@ -231,24 +262,38 @@ if (!gotSingleInstanceLock) {
     setupMenu()
     registerIpc(stores, floating)
     registerIntegrationIpc(integrationStore, specialWindow)
+
+    closeToTrayEnabled = stores.settings.get().closeToTray
+    const createdTray = createAppTray({
+      showMainWindow: () => focusMainWindow(),
+      quit: () => quitApp()
+    })
+    appTray = createdTray?.tray ?? null
+    trayAvailable = createdTray !== null
+
     createWindow(userDataDir)
     floating.restore()
     specialWindow.restore()
 
     app.on('activate', () => {
-      if (!mainWindow || mainWindow.isDestroyed()) {
-        createWindow(userDataDir)
-      }
+      focusMainWindow()
     })
   })
 
   app.on('window-all-closed', () => {
-    if (!isMac) app.quit()
+    // 托盘常驻时保持后台运行；无托盘环境保持关闭即退出
+    if (!isMac && !trayAvailable) app.quit()
   })
 
   app.on('before-quit', () => {
+    isQuitting = true
     floating?.beginQuit()
     jiraWindow?.beginQuit()
     stores?.flushAll()
+  })
+
+  app.on('will-quit', () => {
+    appTray?.destroy()
+    appTray = null
   })
 }

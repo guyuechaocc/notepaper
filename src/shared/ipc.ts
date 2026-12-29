@@ -24,6 +24,8 @@ export const IPC = {
   jiraWindowState: 'jira-window:state',
   jiraWindowResize: 'jira-window:resize',
   appShowMain: 'app:show-main',
+  appGetAutoLaunch: 'app:get-auto-launch',
+  appSetAutoLaunch: 'app:set-auto-launch',
   shellOpenExternal: 'shell:open-external',
   eventNotesChanged: 'event:notes-changed',
   eventSettingsChanged: 'event:settings-changed',

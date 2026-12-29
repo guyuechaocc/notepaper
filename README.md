@@ -24,6 +24,8 @@
   - 选中特殊便签后可在编辑区点击「悬浮」弹出 Jira 置顶小窗；小窗可拖动、拖动右下角调整大小并记住尺寸，支持刷新、打开主窗口或关闭，关闭小窗后特殊便签仍保留
   - 首次连接测试成功会自动弹出小窗；关闭后不再强行弹出；重启恢复上次开关状态与位置；主题、字体与字号同步
   - 每 5 分钟自动刷新，支持手动刷新；清除 Jira 配置时自动关闭小窗并移除特殊便签
+- 系统托盘：点击主窗口关闭按钮时隐藏到托盘继续运行，点击托盘图标或菜单「显示主窗口」恢复；托盘菜单「退出 Notepaper」真正退出（同时关闭悬浮小窗并保存数据）；最小化按钮仍正常缩到任务栏
+- 开机自动启动：在设置中开启后，登录系统时自动启动应用并恢复上次的悬浮便签与 Jira 小窗（仅打包后的应用支持）
 - 快捷键：`Ctrl/Cmd+N` 新建便签，`Ctrl/Cmd+F` 聚焦搜索，`Esc` 关闭设置 / 清空搜索
 - 中英文混排字体：
   - 内置「系统默认 / 现代黑体 / 书卷宋体 / 柔和圆体 / 等宽字体」5 种预设，英文字体优先、中文自动回退
@@ -101,12 +103,22 @@ npm run dist:mac -- --universal  # macOS：同时兼容 Apple Silicon 与 Intel
 - 凭据只保存在本机 `userData/integrations.json`（文件权限为 `600`，Windows 下由系统用户目录权限保护），不会写入代码仓库，也不会回传给渲染层或写入日志；API Token 以明文保存在该文件中，建议使用专用 token，可随时在设置中「清除配置」。
 - 设置中「清除配置」会删除本机保存的 Jira 配置与 token，自动关闭 Jira 悬浮小窗并移除特殊便签。
 
+## 启动与托盘
+
+- 「设置 → 启动 → 关闭主窗口时最小化到托盘」默认开启：点击主窗口关闭按钮后隐藏到系统托盘，应用与悬浮便签、Jira 小窗继续在后台运行；关闭该开关后，点击关闭按钮将直接退出应用。
+- 托盘交互：点击托盘图标显示并聚焦主窗口；右键菜单提供「显示主窗口」与「退出 Notepaper」。最小化按钮不拦截，仍缩到任务栏。主窗口隐藏后，悬浮小窗的「回到主窗口」按钮也能重新显示主窗口。
+- 开机自动启动入口：右上角「设置」→「启动」→「开机自动启动」开关，状态以操作系统实际配置为准。
+- 开机自启在 Linux：在 `~/.config/autostart/notepaper.desktop` 写入或删除 XDG autostart 配置；AppImage 运行时使用 `.AppImage` 文件本身路径作为 `Exec`。
+- 开机自启在 Windows / macOS：通过系统登录项（`app.setLoginItemSettings` / `app.getLoginItemSettings`）配置，可分别用任务管理器「启动应用」或系统设置「登录项与扩展」查看。
+- 开机自启仅打包后的应用可启用；`npm run dev` 开发模式下选项会禁用并提示。
+- Linux 托盘依赖桌面环境的系统托盘（AppIndicator / StatusNotifier）支持，部分桌面环境（如原生 GNOME）可能需要安装托盘扩展；若托盘创建失败，应用会自动降级为点击关闭按钮即退出，避免窗口隐藏后无法恢复。
+
 ## 数据存储位置
 
 所有数据保存在 Electron 的 `userData` 目录（Linux 为 `~/.config/notepaper/`，Windows 为 `%APPDATA%/notepaper/`，macOS 为 `~/Library/Application Support/notepaper/`）：
 
 - `notes.json` — 便签数据
-- `settings.json` — 主题、字体预设、字号
+- `settings.json` — 主题、字体预设、字号、关闭主窗口时是否最小化到托盘
 - `fonts.json` 与 `fonts/` — 导入的字体元数据与字体文件
 - `window-state.json` — 窗口尺寸与位置
 - `floating-windows.json` — 当前悬浮便签及其小窗位置与尺寸
@@ -118,6 +130,8 @@ npm run dist:mac -- --universal  # macOS：同时兼容 Apple Silicon 与 Intel
 ```
 src/
 ├─ main/          主进程：窗口、菜单、IPC、JSON 存储、字体导入、悬浮小窗与广播
+│  ├─ autostart.ts   开机自动启动配置（系统登录项 / XDG autostart）
+│  ├─ tray.ts        系统托盘图标与菜单
 │  ├─ integrations/  集成配置存储（store.ts）、Jira API 封装（jira.ts）与 IPC 注册（index.ts）
 │  └─ jira-window.ts  Jira 特殊便签悬浮小窗管理（状态、位置与恢复）
 ├─ preload/       contextBridge 暴露 window.api（notes / settings / fonts / floating / integrations / jiraWindow / app / shell / events）
