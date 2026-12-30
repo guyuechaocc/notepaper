@@ -67,6 +67,12 @@ export function registerIntegrationIpc(
     jiraWindow.resize(width, height)
   })
 
+  ipcMain.handle(IPC.jiraWindowGetAlwaysOnTop, () => jiraWindow.getAlwaysOnTop())
+
+  ipcMain.handle(IPC.jiraWindowSetAlwaysOnTop, (_event, value: unknown) => {
+    return jiraWindow.setAlwaysOnTop(value)
+  })
+
   ipcMain.handle(IPC.shellOpenExternal, async (_event, raw: unknown) => {
     if (typeof raw !== 'string') return
     let url: URL

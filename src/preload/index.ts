@@ -38,7 +38,10 @@ const api: AppApi = {
     close: (noteId) => ipcRenderer.invoke(IPC.floatingClose, noteId),
     list: () => ipcRenderer.invoke(IPC.floatingList),
     reveal: (noteId) => ipcRenderer.invoke(IPC.floatingReveal, noteId),
-    resize: (noteId, width, height) => ipcRenderer.invoke(IPC.floatingResize, noteId, width, height)
+    resize: (noteId, width, height) => ipcRenderer.invoke(IPC.floatingResize, noteId, width, height),
+    getAlwaysOnTop: (noteId) => ipcRenderer.invoke(IPC.floatingGetAlwaysOnTop, noteId),
+    setAlwaysOnTop: (noteId, alwaysOnTop) =>
+      ipcRenderer.invoke(IPC.floatingSetAlwaysOnTop, noteId, alwaysOnTop)
   },
   integrations: {
     getJira: () => ipcRenderer.invoke(IPC.integrationsJiraGet),
@@ -55,7 +58,9 @@ const api: AppApi = {
     close: () => ipcRenderer.invoke(IPC.jiraWindowClose),
     openOnConnect: () => ipcRenderer.invoke(IPC.jiraWindowOpenOnConnect),
     isOpen: () => ipcRenderer.invoke(IPC.jiraWindowState),
-    resize: (width, height) => ipcRenderer.invoke(IPC.jiraWindowResize, width, height)
+    resize: (width, height) => ipcRenderer.invoke(IPC.jiraWindowResize, width, height),
+    getAlwaysOnTop: () => ipcRenderer.invoke(IPC.jiraWindowGetAlwaysOnTop),
+    setAlwaysOnTop: (alwaysOnTop) => ipcRenderer.invoke(IPC.jiraWindowSetAlwaysOnTop, alwaysOnTop)
   },
   app: {
     showMainWindow: () => ipcRenderer.invoke(IPC.appShowMain),

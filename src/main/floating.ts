@@ -17,6 +17,7 @@ interface StoredFloating {
   y: number
   width?: number
   height?: number
+  alwaysOnTop: boolean
 }
 
 interface FloatingEntry {
@@ -25,12 +26,13 @@ interface FloatingEntry {
   y: number
   width: number
   height: number
+  alwaysOnTop: boolean
 }
 
 /**
- * 悬浮置顶便签小窗管理：
- * - 每条便签至多一个小窗，始终置顶、无边框、透明圆角
- * - 记录悬浮便签与位置到 floating-windows.json，重启后恢复
+ * 悬浮便签小窗管理：
+ * - 每条便签至多一个小窗，默认置顶（可在标题栏切换）、无边框、透明圆角
+ * - 记录悬浮便签、位置与置顶状态到 floating-windows.json，重启后恢复
  */
 export class FloatingManager {
   private readonly entries = new Map<string, FloatingEntry>()
@@ -52,7 +54,8 @@ export class FloatingManager {
   open(
     noteId: string,
     position?: { x: number; y: number },
-    size?: { width: number; height: number }
+    size?: { width: number; height: number },
+    alwaysOnTop = true
   ): void {
     const existing = this.entries.get(noteId)
     if (existing) {
@@ -79,7 +82,7 @@ export class FloatingManager {
       frame: false,
       transparent: true,
       backgroundColor: '#00000000',
-      alwaysOnTop: true,
+      alwaysOnTop,
       skipTaskbar: true,
       resizable: false,
       maximizable: false,
@@ -97,13 +100,13 @@ export class FloatingManager {
       }
     })
 
-    win.setAlwaysOnTop(true, 'floating')
+    if (alwaysOnTop) win.setAlwaysOnTop(true, 'floating')
     if (process.platform === 'darwin') {
       win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
     }
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
-    const entry: FloatingEntry = { win, x: pos.x, y: pos.y, width, height }
+    const entry: FloatingEntry = { win, x: pos.x, y: pos.y, width, height, alwaysOnTop }
     this.entries.set(noteId, entry)
     keepOutOfTaskbar(win)
 
@@ -146,10 +149,11 @@ export class FloatingManager {
       const url = new URL(process.env.ELECTRON_RENDERER_URL)
       url.searchParams.set('mode', 'floating')
       url.searchParams.set('noteId', noteId)
+      url.searchParams.set('alwaysOnTop', alwaysOnTop ? '1' : '0')
       void win.loadURL(url.toString())
     } else {
       void win.loadFile(join(__dirname, '../renderer/index.html'), {
-        query: { mode: 'floating', noteId }
+        query: { mode: 'floating', noteId, alwaysOnTop: alwaysOnTop ? '1' : '0' }
       })
     }
 
@@ -200,6 +204,25 @@ export class FloatingManager {
     this.schedulePersist()
   }
 
+  /** 读取悬浮便签小窗是否置顶 */
+  getAlwaysOnTop(noteId: string): boolean {
+    const entry = this.entries.get(noteId)
+    if (!entry || entry.win.isDestroyed()) return true
+    return entry.alwaysOnTop
+  }
+
+  /** 设置悬浮便签小窗是否置顶，并持久化到 floating-windows.json */
+  setAlwaysOnTop(noteId: string, value: unknown): boolean {
+    const entry = this.entries.get(noteId)
+    if (!entry || entry.win.isDestroyed()) return true
+    if (typeof value !== 'boolean') return entry.alwaysOnTop
+    entry.alwaysOnTop = value
+    if (value) entry.win.setAlwaysOnTop(true, 'floating')
+    else entry.win.setAlwaysOnTop(false)
+    this.schedulePersist()
+    return value
+  }
+
   close(noteId: string): void {
     const entry = this.entries.get(noteId)
     if (!entry) return
@@ -227,7 +250,8 @@ export class FloatingManager {
       this.open(
         item.noteId,
         { x: item.x, y: item.y },
-        item.width && item.height ? { width: item.width, height: item.height } : undefined
+        item.width && item.height ? { width: item.width, height: item.height } : undefined,
+        item.alwaysOnTop
       )
     }
     this.persistNow()
@@ -289,7 +313,8 @@ export class FloatingManager {
           typeof r.height === 'number' && Number.isFinite(r.height) && r.height > 0
             ? this.normalizeHeight(r.height)
             : undefined
-        result.push({ noteId: r.noteId, x: r.x, y: r.y, width, height })
+        const alwaysOnTop = typeof r.alwaysOnTop === 'boolean' ? r.alwaysOnTop : true
+        result.push({ noteId: r.noteId, x: r.x, y: r.y, width, height, alwaysOnTop })
       }
       return result
     } catch (err) {
@@ -311,7 +336,14 @@ export class FloatingManager {
     try {
       const data: StoredFloating[] = []
       for (const [noteId, entry] of this.entries) {
-        data.push({ noteId, x: entry.x, y: entry.y, width: entry.width, height: entry.height })
+        data.push({
+          noteId,
+          x: entry.x,
+          y: entry.y,
+          width: entry.width,
+          height: entry.height,
+          alwaysOnTop: entry.alwaysOnTop
+        })
       }
       mkdirSync(dirname(this.file), { recursive: true })
       writeFileSync(this.file, JSON.stringify(data, null, 2), 'utf8')

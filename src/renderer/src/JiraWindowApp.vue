@@ -21,6 +21,7 @@ const {
 } = useIntegrations()
 
 const ready = ref(false)
+const alwaysOnTop = ref(new URLSearchParams(window.location.search).get('alwaysOnTop') !== '0')
 let closing = false
 
 const { resizing, onPointerDown: onResizePointerDown } = useWindowResize({
@@ -47,7 +48,27 @@ async function showMain(): Promise<void> {
   }
 }
 
+async function toggleAlwaysOnTop(): Promise<void> {
+  const next = !alwaysOnTop.value
+  alwaysOnTop.value = next
+  try {
+    alwaysOnTop.value = await window.api.jiraWindow.setAlwaysOnTop(next)
+  } catch (err) {
+    alwaysOnTop.value = !next
+    console.error('[jira-window] 切换置顶状态失败', err)
+  }
+}
+
 onMounted(async () => {
+  void window.api.jiraWindow
+    .getAlwaysOnTop()
+    .then((value) => {
+      alwaysOnTop.value = value
+    })
+    .catch((err) => {
+      console.error('[jira-window] 读取置顶状态失败', err)
+    })
+
   try {
     await initAppearance()
   } catch (err) {
@@ -89,6 +110,17 @@ onBeforeUnmount(() => {
         </span>
 
         <div class="no-drag flex items-center gap-0.5">
+          <button
+            type="button"
+            class="float-btn"
+            :class="{ 'is-active': alwaysOnTop }"
+            :title="alwaysOnTop ? '取消置顶' : '置顶显示'"
+            :aria-label="alwaysOnTop ? '取消置顶' : '置顶显示'"
+            :aria-pressed="alwaysOnTop"
+            @click="toggleAlwaysOnTop"
+          >
+            <BaseIcon name="pin" :size="13" />
+          </button>
           <button
             type="button"
             class="float-btn"
@@ -194,6 +226,12 @@ onBeforeUnmount(() => {
 
 :global(.dark) .float-btn:hover {
   background: rgba(255, 255, 255, 0.09);
+}
+
+.float-btn.is-active,
+.float-btn.is-active:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .resize-handle {

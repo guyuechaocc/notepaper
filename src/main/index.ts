@@ -133,6 +133,15 @@ function registerIpc(stores: AppStores, floating: FloatingManager): void {
     if (typeof id === 'string') floating.resize(id, width, height)
   })
 
+  ipcMain.handle(IPC.floatingGetAlwaysOnTop, (_event, id: unknown) => {
+    return typeof id === 'string' ? floating.getAlwaysOnTop(id) : true
+  })
+
+  ipcMain.handle(IPC.floatingSetAlwaysOnTop, (_event, id: unknown, value: unknown) => {
+    if (typeof id !== 'string') return false
+    return floating.setAlwaysOnTop(id, value)
+  })
+
   ipcMain.handle(IPC.appShowMain, () => {
     focusMainWindow()
   })

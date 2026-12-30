@@ -130,6 +130,10 @@ export interface AppApi {
     reveal(noteId: string): Promise<void>
     /** 调整悬浮小窗尺寸 */
     resize(noteId: string, width: number, height: number): Promise<void>
+    /** 读取悬浮小窗是否置顶 */
+    getAlwaysOnTop(noteId: string): Promise<boolean>
+    /** 设置悬浮小窗是否置顶，返回生效后的状态 */
+    setAlwaysOnTop(noteId: string, alwaysOnTop: boolean): Promise<boolean>
   }
   integrations: {
     /** 读取 Jira 配置（不含 token 明文） */
@@ -155,6 +159,10 @@ export interface AppApi {
     isOpen(): Promise<boolean>
     /** 调整 Jira 悬浮小窗尺寸 */
     resize(width: number, height: number): Promise<void>
+    /** 读取 Jira 悬浮小窗是否置顶 */
+    getAlwaysOnTop(): Promise<boolean>
+    /** 设置 Jira 悬浮小窗是否置顶，返回生效后的状态 */
+    setAlwaysOnTop(alwaysOnTop: boolean): Promise<boolean>
   }
   app: {
     /** 显示并聚焦主窗口（主窗口被关闭时会重新创建） */

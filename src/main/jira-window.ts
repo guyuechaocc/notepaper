@@ -16,12 +16,13 @@ interface StoredJiraWindow {
   y?: unknown
   width?: unknown
   height?: unknown
+  alwaysOnTop?: unknown
 }
 
 /**
  * Jira 特殊便签的悬浮小窗：
- * - 始终置顶、无边框、透明圆角、不占任务栏
- * - 记录开关状态与位置到 special-windows.json，重启后恢复；首次默认打开
+ * - 默认置顶（可在标题栏切换）、无边框、透明圆角、不占任务栏
+ * - 记录开关状态、位置与置顶状态到 special-windows.json，重启后恢复；首次默认打开
  * - 关闭只收起小窗；清除 Jira 配置时由调用方触发关闭
  */
 export class JiraWindowManager {
@@ -30,6 +31,7 @@ export class JiraWindowManager {
   private y = Number.NaN
   private width = JIRA_WINDOW_WIDTH
   private height = JIRA_WINDOW_HEIGHT
+  private alwaysOnTop = true
   private openFlag = false
   private hasStored = false
   private isQuitting = false
@@ -69,7 +71,7 @@ export class JiraWindowManager {
       frame: false,
       transparent: true,
       backgroundColor: '#00000000',
-      alwaysOnTop: true,
+      alwaysOnTop: this.alwaysOnTop,
       skipTaskbar: true,
       resizable: false,
       maximizable: false,
@@ -87,7 +89,7 @@ export class JiraWindowManager {
       }
     })
 
-    win.setAlwaysOnTop(true, 'floating')
+    if (this.alwaysOnTop) win.setAlwaysOnTop(true, 'floating')
     if (process.platform === 'darwin') {
       win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
     }
@@ -136,10 +138,11 @@ export class JiraWindowManager {
     if (process.env.ELECTRON_RENDERER_URL) {
       const url = new URL(process.env.ELECTRON_RENDERER_URL)
       url.searchParams.set('mode', 'jira-window')
+      url.searchParams.set('alwaysOnTop', this.alwaysOnTop ? '1' : '0')
       void win.loadURL(url.toString())
     } else {
       void win.loadFile(join(__dirname, '../renderer/index.html'), {
-        query: { mode: 'jira-window' }
+        query: { mode: 'jira-window', alwaysOnTop: this.alwaysOnTop ? '1' : '0' }
       })
     }
 
@@ -193,6 +196,24 @@ export class JiraWindowManager {
     this.schedulePersist()
   }
 
+  /** 读取 Jira 悬浮小窗是否置顶 */
+  getAlwaysOnTop(): boolean {
+    return this.alwaysOnTop
+  }
+
+  /** 设置 Jira 悬浮小窗是否置顶，并持久化到 special-windows.json */
+  setAlwaysOnTop(value: unknown): boolean {
+    if (typeof value !== 'boolean') return this.alwaysOnTop
+    this.alwaysOnTop = value
+    const win = this.win
+    if (win && !win.isDestroyed()) {
+      if (value) win.setAlwaysOnTop(true, 'floating')
+      else win.setAlwaysOnTop(false)
+    }
+    this.schedulePersist()
+    return value
+  }
+
   close(): void {
     const win = this.win
     if (!win || win.isDestroyed()) {
@@ -222,6 +243,7 @@ export class JiraWindowManager {
     this.y = Number.NaN
     this.width = JIRA_WINDOW_WIDTH
     this.height = JIRA_WINDOW_HEIGHT
+    this.alwaysOnTop = true
     if (this.saveTimer) {
       clearTimeout(this.saveTimer)
       this.saveTimer = null
@@ -285,6 +307,7 @@ export class JiraWindowManager {
       if (typeof jira.height === 'number' && Number.isFinite(jira.height)) {
         this.height = Math.max(JIRA_WINDOW_MIN_HEIGHT, Math.round(jira.height))
       }
+      if (typeof jira.alwaysOnTop === 'boolean') this.alwaysOnTop = jira.alwaysOnTop
     } catch (err) {
       console.error('[jira-window] 读取窗口状态失败', err instanceof Error ? err.message : err)
     }
@@ -324,7 +347,8 @@ export class JiraWindowManager {
           x: Number.isFinite(this.x) ? this.x : null,
           y: Number.isFinite(this.y) ? this.y : null,
           width: this.width,
-          height: this.height
+          height: this.height,
+          alwaysOnTop: this.alwaysOnTop
         }
       }
       writeFileSync(this.file, JSON.stringify(data, null, 2), 'utf8')

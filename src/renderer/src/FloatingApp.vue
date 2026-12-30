@@ -9,6 +9,7 @@ import BaseIcon from './components/BaseIcon.vue'
 
 const params = new URLSearchParams(window.location.search)
 const noteId = params.get('noteId') ?? ''
+const alwaysOnTop = ref(params.get('alwaysOnTop') !== '0')
 
 const { appStyle, init: initAppearance, dispose } = useAppearance()
 
@@ -76,6 +77,17 @@ async function revealInMain(): Promise<void> {
   }
 }
 
+async function toggleAlwaysOnTop(): Promise<void> {
+  const next = !alwaysOnTop.value
+  alwaysOnTop.value = next
+  try {
+    alwaysOnTop.value = await window.api.floating.setAlwaysOnTop(noteId, next)
+  } catch (err) {
+    alwaysOnTop.value = !next
+    console.error('[floating] 切换置顶状态失败', err)
+  }
+}
+
 onMounted(async () => {
   try {
     await initAppearance()
@@ -105,6 +117,15 @@ onMounted(async () => {
       void closeWindow()
     }
   })
+
+  void window.api.floating
+    .getAlwaysOnTop(noteId)
+    .then((value) => {
+      alwaysOnTop.value = value
+    })
+    .catch((err) => {
+      console.error('[floating] 读取置顶状态失败', err)
+    })
 })
 
 onBeforeUnmount(() => {
@@ -123,12 +144,23 @@ onBeforeUnmount(() => {
     >
       <!-- 拖动条 -->
       <header class="drag-bar flex h-9 shrink-0 items-center gap-1.5 pl-3.5 pr-2">
-        <BaseIcon name="pin" :size="11" class="text-faint" />
+        <BaseIcon name="note" :size="11" class="text-faint" />
         <span class="min-w-0 flex-1 truncate text-[11.5px] font-medium text-subtle">
           {{ note.title.trim() || '悬浮便签' }}
         </span>
 
         <div class="no-drag relative flex items-center gap-0.5">
+          <button
+            type="button"
+            class="float-btn"
+            :class="{ 'is-active': alwaysOnTop }"
+            :title="alwaysOnTop ? '取消置顶' : '置顶显示'"
+            :aria-label="alwaysOnTop ? '取消置顶' : '置顶显示'"
+            :aria-pressed="alwaysOnTop"
+            @click="toggleAlwaysOnTop"
+          >
+            <BaseIcon name="pin" :size="13" />
+          </button>
           <button
             type="button"
             class="float-btn"
@@ -279,6 +311,12 @@ onBeforeUnmount(() => {
 
 :global(.dark) .float-btn:hover {
   background: rgba(255, 255, 255, 0.09);
+}
+
+.float-btn.is-active,
+.float-btn.is-active:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .resize-handle {
