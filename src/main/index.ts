@@ -11,6 +11,7 @@ import { registerIntegrationIpc } from './integrations'
 import { JiraWindowManager } from './jira-window'
 import { getAutoLaunchStatus, setAutoLaunch } from './autostart'
 import { createAppTray } from './tray'
+import { keepOutOfTaskbar } from './taskbar'
 
 const isMac = process.platform === 'darwin'
 
@@ -160,6 +161,8 @@ function createWindow(dir: string): BrowserWindow {
     minWidth: 720,
     minHeight: 480,
     show: false,
+    // 托盘可用时主窗口不显示在任务栏 / Dock，只通过托盘恢复；无托盘环境回退到任务栏
+    skipTaskbar: trayAvailable,
     title: '便签',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1b1b1f' : '#f6f5f2',
     autoHideMenuBar: true,
@@ -174,6 +177,8 @@ function createWindow(dir: string): BrowserWindow {
 
   win.webContents.once('did-finish-load', () => resolveReady())
   win.webContents.once('did-fail-load', () => resolveReady())
+
+  if (trayAvailable) keepOutOfTaskbar(win)
 
   win.once('ready-to-show', () => {
     if (state.maximized) win.maximize()
@@ -270,6 +275,10 @@ if (!gotSingleInstanceLock) {
     })
     appTray = createdTray?.tray ?? null
     trayAvailable = createdTray !== null
+    if (isMac && trayAvailable) {
+      // macOS 隐藏 Dock 图标，仅保留菜单栏托盘图标
+      app.dock?.hide()
+    }
 
     createWindow(userDataDir)
     floating.restore()

@@ -24,7 +24,8 @@
   - 选中特殊便签后可在编辑区点击「悬浮」弹出 Jira 置顶小窗；小窗可拖动、拖动右下角调整大小并记住尺寸，支持刷新、打开主窗口或关闭，关闭小窗后特殊便签仍保留
   - 首次连接测试成功会自动弹出小窗；关闭后不再强行弹出；重启恢复上次开关状态与位置；主题、字体与字号同步
   - 每 5 分钟自动刷新，支持手动刷新；清除 Jira 配置时自动关闭小窗并移除特殊便签
-- 系统托盘：点击主窗口关闭按钮时隐藏到托盘继续运行，点击托盘图标或菜单「显示主窗口」恢复；托盘菜单「退出 Notepaper」真正退出（同时关闭悬浮小窗并保存数据）；最小化按钮仍正常缩到任务栏
+- 系统托盘：应用只在托盘显示，主窗口和悬浮小窗都不在任务栏出现（macOS 不显示 Dock 图标）；点击主窗口关闭按钮时隐藏到托盘继续运行，点击托盘图标或菜单「显示主窗口」恢复；托盘菜单「退出 Notepaper」真正退出（同时关闭悬浮小窗并保存数据）
+  - 最小化按钮仍正常最小化，可通过托盘图标恢复；托盘不可用时会自动回退为在任务栏显示主窗口，避免窗口失联
 - 开机自动启动：在设置中开启后，登录系统时自动启动应用并恢复上次的悬浮便签与 Jira 小窗（仅打包后的应用支持）
 - 快捷键：`Ctrl/Cmd+N` 新建便签，`Ctrl/Cmd+F` 聚焦搜索，`Esc` 关闭设置 / 清空搜索
 - 中英文混排字体：
@@ -106,12 +107,14 @@ npm run dist:mac -- --universal  # macOS：同时兼容 Apple Silicon 与 Intel
 ## 启动与托盘
 
 - 「设置 → 启动 → 关闭主窗口时最小化到托盘」默认开启：点击主窗口关闭按钮后隐藏到系统托盘，应用与悬浮便签、Jira 小窗继续在后台运行；关闭该开关后，点击关闭按钮将直接退出应用。
-- 托盘交互：点击托盘图标显示并聚焦主窗口；右键菜单提供「显示主窗口」与「退出 Notepaper」。最小化按钮不拦截，仍缩到任务栏。主窗口隐藏后，悬浮小窗的「回到主窗口」按钮也能重新显示主窗口。
+- 任务栏 / Dock：托盘可用时，主窗口与悬浮小窗均不显示任务栏条目，只保留托盘图标；Windows 使用 `skipTaskbar`，Linux X11 通过 EWMH `_NET_WM_STATE_SKIP_TASKBAR` 请求窗口管理器隐藏（窗口显示后自动重试），macOS 同时隐藏 Dock 图标。最小化按钮仍会最小化窗口，可从托盘恢复。托盘不可用时主窗口会自动保留任务栏图标。
+- Linux Wayland：原生 Wayland 下没有通用的「跳过任务栏」协议，是否显示任务栏条目由桌面环境（compositor）决定；XWayland 窗口仍会尝试通过 X11 EWMH 隐藏。
+- 托盘交互：点击托盘图标显示并聚焦主窗口；右键菜单提供「显示主窗口」与「退出 Notepaper」。主窗口隐藏或最小化后，悬浮小窗的「回到主窗口」按钮也能重新显示主窗口。
 - 开机自动启动入口：右上角「设置」→「启动」→「开机自动启动」开关，状态以操作系统实际配置为准。
 - 开机自启在 Linux：在 `~/.config/autostart/notepaper.desktop` 写入或删除 XDG autostart 配置；AppImage 运行时使用 `.AppImage` 文件本身路径作为 `Exec`。
 - 开机自启在 Windows / macOS：通过系统登录项（`app.setLoginItemSettings` / `app.getLoginItemSettings`）配置，可分别用任务管理器「启动应用」或系统设置「登录项与扩展」查看。
 - 开机自启仅打包后的应用可启用；`npm run dev` 开发模式下选项会禁用并提示。
-- Linux 托盘依赖桌面环境的系统托盘（AppIndicator / StatusNotifier）支持，部分桌面环境（如原生 GNOME）可能需要安装托盘扩展；若托盘创建失败，应用会自动降级为点击关闭按钮即退出，避免窗口隐藏后无法恢复。
+- Linux 托盘依赖桌面环境的系统托盘（AppIndicator / StatusNotifier）支持，部分桌面环境（如原生 GNOME）可能需要安装托盘扩展；若托盘创建失败，应用会自动降级为在任务栏显示主窗口，且点击关闭按钮即退出，避免窗口隐藏后无法恢复。
 
 ## 数据存储位置
 
@@ -132,6 +135,7 @@ src/
 ├─ main/          主进程：窗口、菜单、IPC、JSON 存储、字体导入、悬浮小窗与广播
 │  ├─ autostart.ts   开机自动启动配置（系统登录项 / XDG autostart）
 │  ├─ tray.ts        系统托盘图标与菜单
+│  ├─ taskbar.ts     Linux X11 下通过 EWMH 隐藏任务栏条目
 │  ├─ integrations/  集成配置存储（store.ts）、Jira API 封装（jira.ts）与 IPC 注册（index.ts）
 │  └─ jira-window.ts  Jira 特殊便签悬浮小窗管理（状态、位置与恢复）
 ├─ preload/       contextBridge 暴露 window.api（notes / settings / fonts / floating / integrations / jiraWindow / app / shell / events）

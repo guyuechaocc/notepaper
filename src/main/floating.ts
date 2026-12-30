@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { IPC } from '@shared/ipc'
 import type { NoteStore } from './store'
 import { broadcast } from './broadcast'
+import { ensureHiddenFromTaskbar, keepOutOfTaskbar } from './taskbar'
 
 export const FLOAT_WIDTH = 300
 export const FLOAT_HEIGHT = 280
@@ -104,9 +105,13 @@ export class FloatingManager {
 
     const entry: FloatingEntry = { win, x: pos.x, y: pos.y, width, height }
     this.entries.set(noteId, entry)
+    keepOutOfTaskbar(win)
 
     win.once('ready-to-show', () => {
-      if (!win.isDestroyed()) win.showInactive()
+      if (!win.isDestroyed()) {
+        win.showInactive()
+        ensureHiddenFromTaskbar(win)
+      }
     })
 
     win.on('move', () => {

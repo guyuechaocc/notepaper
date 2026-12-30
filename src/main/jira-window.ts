@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { IPC } from '@shared/ipc'
 import { broadcast } from './broadcast'
+import { ensureHiddenFromTaskbar, keepOutOfTaskbar } from './taskbar'
 
 export const JIRA_WINDOW_WIDTH = 340
 export const JIRA_WINDOW_HEIGHT = 440
@@ -95,9 +96,13 @@ export class JiraWindowManager {
     this.win = win
     this.openFlag = true
     this.hasStored = true
+    keepOutOfTaskbar(win)
 
     win.once('ready-to-show', () => {
-      if (!win.isDestroyed()) win.showInactive()
+      if (!win.isDestroyed()) {
+        win.showInactive()
+        ensureHiddenFromTaskbar(win)
+      }
     })
 
     win.on('move', () => {

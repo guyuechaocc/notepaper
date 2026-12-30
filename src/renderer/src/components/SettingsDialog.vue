@@ -307,7 +307,7 @@ onMounted(loadAutoLaunch)
             <div class="min-w-0">
               <div class="text-[13px] font-medium">关闭主窗口时最小化到托盘</div>
               <p class="mt-1 text-[12px] leading-relaxed text-subtle">
-                点击关闭按钮后隐藏到系统托盘继续运行，可通过托盘图标或菜单恢复；最小化按钮仍缩到任务栏。退出请使用托盘菜单「退出 Notepaper」。
+                点击关闭按钮后隐藏到系统托盘继续运行；应用只在托盘显示（不在任务栏显示图标），可通过托盘图标或菜单恢复，最小化后也可从托盘恢复。退出请使用托盘菜单「退出 Notepaper」。
               </p>
             </div>
             <button
